@@ -1,0 +1,46 @@
+{
+  "id": "nginx-proxy-manager",
+  "name": "Nginx Proxy Manager",
+  "description": "A beautiful web UI for managing Nginx reverse proxy with free SSL certificates via Let's Encrypt.",
+  "category": "infrastructure",
+  "icon": "https://nginxproxymanager.com/icon.png",
+  "version": "1",
+  "env_variables": [],
+  "ports": [
+    {
+      "container": 80,
+      "host": 80,
+      "protocol": "tcp",
+      "description": "HTTP traffic"
+    },
+    {
+      "container": 443,
+      "host": 443,
+      "protocol": "tcp",
+      "description": "HTTPS traffic"
+    },
+    {
+      "container": 81,
+      "host": 81,
+      "protocol": "tcp",
+      "description": "Admin web UI"
+    }
+  ],
+  "volumes": [
+    {
+      "name": "npm-data",
+      "container_path": "/data",
+      "description": "Application data and configuration"
+    },
+    {
+      "name": "npm-letsencrypt",
+      "container_path": "/etc/letsencrypt",
+      "description": "Let's Encrypt SSL certificates"
+    }
+  ],
+  "default_credentials": {
+    "email": "admin@example.com",
+    "password": "changeme",
+    "note": "Change these credentials immediately after first login"
+  }
+}

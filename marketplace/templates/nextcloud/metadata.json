@@ -1,0 +1,52 @@
+{
+  "id": "nextcloud",
+  "name": "Nextcloud",
+  "description": "A safe home for all your data. Self-hosted file sync and share platform with collaboration features.",
+  "category": "productivity",
+  "icon": "https://nextcloud.com/wp-content/themes/flavor/favicon.ico",
+  "version": "1",
+  "env_variables": [
+    {
+      "name": "NEXTCLOUD_ADMIN_USER",
+      "description": "Username for the admin account",
+      "required": true,
+      "default": "admin"
+    },
+    {
+      "name": "NEXTCLOUD_ADMIN_PASSWORD",
+      "description": "Password for the admin account",
+      "required": true,
+      "default": ""
+    }
+  ],
+  "ports": [
+    {
+      "container": 80,
+      "host": 8080,
+      "protocol": "tcp",
+      "description": "Web UI"
+    }
+  ],
+  "volumes": [
+    {
+      "name": "nextcloud-data",
+      "container_path": "/var/www/html/data",
+      "description": "User files and data"
+    },
+    {
+      "name": "nextcloud-apps",
+      "container_path": "/var/www/html/custom_apps",
+      "description": "Custom installed apps"
+    },
+    {
+      "name": "nextcloud-config",
+      "container_path": "/var/www/html/config",
+      "description": "Configuration files"
+    }
+  ],
+  "default_credentials": {
+    "username": "Set via NEXTCLOUD_ADMIN_USER",
+    "password": "Set via NEXTCLOUD_ADMIN_PASSWORD",
+    "note": "You must set NEXTCLOUD_ADMIN_USER and NEXTCLOUD_ADMIN_PASSWORD environment variables"
+  }
+}

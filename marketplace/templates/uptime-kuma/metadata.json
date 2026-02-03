@@ -1,0 +1,27 @@
+{
+  "id": "uptime-kuma",
+  "name": "Uptime Kuma",
+  "description": "A fancy self-hosted uptime monitoring tool with a beautiful UI. Monitor HTTP(s), TCP, DNS, and more.",
+  "category": "monitoring",
+  "icon": "https://raw.githubusercontent.com/louislam/uptime-kuma/master/public/icon.svg",
+  "version": "1",
+  "env_variables": [],
+  "ports": [
+    {
+      "container": 3001,
+      "host": 3001,
+      "protocol": "tcp",
+      "description": "Web UI"
+    }
+  ],
+  "volumes": [
+    {
+      "name": "uptime-kuma-data",
+      "container_path": "/app/data",
+      "description": "Application data and SQLite database"
+    }
+  ],
+  "default_credentials": {
+    "note": "Credentials are set during first-time setup via the web UI"
+  }
+}

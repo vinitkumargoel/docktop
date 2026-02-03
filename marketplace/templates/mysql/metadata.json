@@ -1,0 +1,42 @@
+{
+  "id": "mysql",
+  "name": "MySQL",
+  "description": "The world's most popular open-source relational database management system.",
+  "category": "databases",
+  "icon": "https://www.mysql.com/common/logos/logo-mysql-170x115.png",
+  "version": "1",
+  "env_variables": [
+    {
+      "name": "MYSQL_ROOT_PASSWORD",
+      "description": "Password for the root user",
+      "required": true,
+      "default": ""
+    },
+    {
+      "name": "MYSQL_DATABASE",
+      "description": "Name of the default database to create",
+      "required": false,
+      "default": ""
+    }
+  ],
+  "ports": [
+    {
+      "container": 3306,
+      "host": 3306,
+      "protocol": "tcp",
+      "description": "MySQL server port"
+    }
+  ],
+  "volumes": [
+    {
+      "name": "mysql-data",
+      "container_path": "/var/lib/mysql",
+      "description": "Database files"
+    }
+  ],
+  "default_credentials": {
+    "username": "root",
+    "password": "Set via MYSQL_ROOT_PASSWORD",
+    "note": "You must set MYSQL_ROOT_PASSWORD environment variable"
+  }
+}

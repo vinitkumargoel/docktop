@@ -1,0 +1,34 @@
+{
+  "id": "redis",
+  "name": "Redis",
+  "description": "An open-source, in-memory data structure store used as a database, cache, message broker, and streaming engine.",
+  "category": "databases",
+  "icon": "https://redis.io/images/redis-white.png",
+  "version": "1",
+  "env_variables": [
+    {
+      "name": "REDIS_PASSWORD",
+      "description": "Password for Redis authentication",
+      "required": false,
+      "default": ""
+    }
+  ],
+  "ports": [
+    {
+      "container": 6379,
+      "host": 6379,
+      "protocol": "tcp",
+      "description": "Redis server port"
+    }
+  ],
+  "volumes": [
+    {
+      "name": "redis-data",
+      "container_path": "/data",
+      "description": "Persistent data storage"
+    }
+  ],
+  "default_credentials": {
+    "note": "No password by default. Set REDIS_PASSWORD environment variable to enable authentication."
+  }
+}

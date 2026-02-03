@@ -1,0 +1,33 @@
+{
+  "id": "portainer",
+  "name": "Portainer",
+  "description": "A powerful container management UI that makes it easy to manage Docker, Swarm, and Kubernetes environments.",
+  "category": "infrastructure",
+  "icon": "https://www.portainer.io/hubfs/portainer-logo-white.svg",
+  "version": "1",
+  "env_variables": [],
+  "ports": [
+    {
+      "container": 9443,
+      "host": 9443,
+      "protocol": "tcp",
+      "description": "HTTPS Web UI"
+    }
+  ],
+  "volumes": [
+    {
+      "name": "portainer-data",
+      "container_path": "/data",
+      "description": "Application data and settings"
+    },
+    {
+      "name": "/var/run/docker.sock",
+      "container_path": "/var/run/docker.sock",
+      "description": "Docker socket for container management",
+      "type": "bind"
+    }
+  ],
+  "default_credentials": {
+    "note": "Admin account is created during first-time setup via the web UI"
+  }
+}

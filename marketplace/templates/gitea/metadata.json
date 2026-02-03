@@ -1,0 +1,40 @@
+{
+  "id": "gitea",
+  "name": "Gitea",
+  "description": "A painless, self-hosted Git service. Lightweight and feature-rich alternative to GitHub/GitLab.",
+  "category": "development",
+  "icon": "https://gitea.io/images/gitea.png",
+  "version": "1",
+  "env_variables": [
+    {
+      "name": "GITEA__database__DB_TYPE",
+      "description": "Database type (sqlite3, mysql, postgres)",
+      "required": false,
+      "default": "sqlite3"
+    }
+  ],
+  "ports": [
+    {
+      "container": 3000,
+      "host": 3000,
+      "protocol": "tcp",
+      "description": "Web UI"
+    },
+    {
+      "container": 22,
+      "host": 2222,
+      "protocol": "tcp",
+      "description": "SSH for Git operations"
+    }
+  ],
+  "volumes": [
+    {
+      "name": "gitea-data",
+      "container_path": "/data",
+      "description": "Repositories and application data"
+    }
+  ],
+  "default_credentials": {
+    "note": "Admin account is created during first-time setup via the web UI"
+  }
+}
