@@ -82,7 +82,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           </div>
           {!collapsed && (
             <span className="font-semibold text-sidebar-foreground whitespace-nowrap">
-              Docker Manager
+              Docktop
             </span>
           )}
         </div>

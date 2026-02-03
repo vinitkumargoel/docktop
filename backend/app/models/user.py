@@ -22,8 +22,19 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     role = Column(String(20), default=UserRole.USER.value, nullable=False)
     is_active = Column(Boolean, default=True)
+    must_change_password = Column(Boolean, default=False)  # Force password change on first login
+    failed_login_attempts = Column(Integer, default=0)  # Track failed logins for security
+    locked_until = Column(DateTime(timezone=True), nullable=True)  # Account lockout
+    last_login = Column(DateTime(timezone=True), nullable=True)  # Track last successful login
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
     def __repr__(self):
         return f"<User {self.username}>"
+    
+    def is_locked(self) -> bool:
+        """Check if account is currently locked"""
+        if self.locked_until is None:
+            return False
+        from datetime import datetime, timezone
+        return datetime.now(timezone.utc) < self.locked_until

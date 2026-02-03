@@ -8,6 +8,8 @@ import yaml
 import subprocess
 import os
 import tempfile
+from collections import defaultdict
+from typing import Dict, List, Tuple
 
 from app.database import get_db
 from app.middleware.auth import get_current_user
@@ -59,21 +61,33 @@ def validate_compose(content: str) -> ComposeValidation:
     )
 
 
-def get_stack_status(stack_name: str) -> tuple[str, list]:
-    """Get stack status by checking containers"""
-    containers = docker_service.list_containers(all=True)
-    stack_containers = [
-        c for c in containers 
-        if c.get('labels', {}).get('com.docker.compose.project') == stack_name
-    ]
+def build_stack_container_map(containers: List[Dict]) -> Dict[str, List[Dict]]:
+    """
+    Build a mapping of stack names to their containers.
+    This allows O(1) lookup instead of O(n) per stack.
+    """
+    stack_containers = defaultdict(list)
+    for container in containers:
+        project = container.get('labels', {}).get('com.docker.compose.project')
+        if project:
+            stack_containers[project].append(container)
+    return stack_containers
+
+
+def get_stack_status_from_containers(stack_name: str, stack_containers: Dict[str, List[Dict]]) -> Tuple[str, List[str]]:
+    """
+    Get stack status using pre-built container map.
+    This is the optimized version that avoids N+1 queries.
+    """
+    containers = stack_containers.get(stack_name, [])
     
-    if not stack_containers:
+    if not containers:
         return "stopped", []
     
-    running = sum(1 for c in stack_containers if c['state'] == 'running')
-    total = len(stack_containers)
+    running = sum(1 for c in containers if c.get('state') == 'running')
+    total = len(containers)
     
-    container_names = [c['name'] for c in stack_containers]
+    container_names = [c['name'] for c in containers]
     
     if running == total:
         return "running", container_names
@@ -83,18 +97,33 @@ def get_stack_status(stack_name: str) -> tuple[str, list]:
         return "partial", container_names
 
 
+def get_stack_status(stack_name: str) -> Tuple[str, List[str]]:
+    """
+    Get stack status by checking containers.
+    Note: For listing multiple stacks, use build_stack_container_map + get_stack_status_from_containers instead.
+    """
+    containers = docker_service.list_containers(all=True)
+    stack_containers = build_stack_container_map(containers)
+    return get_stack_status_from_containers(stack_name, stack_containers)
+
+
 @router.get("", response_model=StackListResponse)
 async def list_stacks(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """List all stacks"""
+    """List all stacks - optimized to avoid N+1 container queries"""
     result = await db.execute(select(Stack).order_by(Stack.created_at.desc()))
     stacks = result.scalars().all()
     
+    # Fetch all containers ONCE and build a lookup map (fixes N+1)
+    all_containers = docker_service.list_containers(all=True)
+    stack_container_map = build_stack_container_map(all_containers)
+    
     stack_responses = []
     for stack in stacks:
-        status, containers = get_stack_status(stack.name)
+        # Use the pre-built map instead of fetching containers per stack
+        status, containers = get_stack_status_from_containers(stack.name, stack_container_map)
         stack_responses.append(StackResponse(
             id=stack.id,
             name=stack.name,

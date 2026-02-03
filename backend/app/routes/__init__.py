@@ -6,6 +6,9 @@ from app.routes.networks import router as networks_router
 from app.routes.stacks import router as stacks_router
 from app.routes.marketplace import router as marketplace_router
 from app.routes.system import router as system_router
+from app.routes.users import router as users_router
+from app.routes.terminal import router as terminal_router
+from app.routes.events import router as events_router
 
 __all__ = [
     "auth_router",
@@ -15,5 +18,8 @@ __all__ = [
     "networks_router",
     "stacks_router",
     "marketplace_router",
-    "system_router"
+    "system_router",
+    "users_router",
+    "terminal_router",
+    "events_router"
 ]

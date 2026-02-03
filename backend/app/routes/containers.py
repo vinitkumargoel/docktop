@@ -5,14 +5,17 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from fastapi.responses import StreamingResponse
 from typing import Optional, List
 import json
+import logging
 
-from app.middleware.auth import get_current_user
-from app.models.user import User
+from app.middleware.auth import get_current_user, get_admin_user
+from app.models.user import User, UserRole
 from app.services.docker_service import docker_service
 from app.schemas.container import (
     ContainerCreate, ContainerRename, ContainerResponse, 
     ContainerListResponse, ContainerStats
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/containers", tags=["Containers"])
 
@@ -22,9 +25,11 @@ async def list_containers(
     all: bool = Query(True, description="Show all containers (including stopped)"),
     status: Optional[str] = Query(None, description="Filter by status"),
     name: Optional[str] = Query(None, description="Filter by name"),
+    page: int = Query(1, ge=1, description="Page number"),
+    per_page: int = Query(50, ge=1, le=200, description="Items per page"),
     current_user: User = Depends(get_current_user)
 ):
-    """List all containers"""
+    """List all containers with pagination"""
     filters = {}
     if status:
         filters["status"] = status
@@ -32,7 +37,20 @@ async def list_containers(
         filters["name"] = name
     
     containers = docker_service.list_containers(all=all, filters=filters if filters else None)
-    return ContainerListResponse(containers=containers, total=len(containers))
+    total = len(containers)
+    
+    # Apply pagination
+    start = (page - 1) * per_page
+    end = start + per_page
+    paginated = containers[start:end]
+    
+    return ContainerListResponse(
+        containers=paginated, 
+        total=total,
+        page=page,
+        per_page=per_page,
+        pages=(total + per_page - 1) // per_page if total > 0 else 1
+    )
 
 
 @router.post("", response_model=ContainerResponse, status_code=status.HTTP_201_CREATED)
@@ -42,6 +60,20 @@ async def create_container(
     current_user: User = Depends(get_current_user)
 ):
     """Create a new container"""
+    # Security check: privileged containers require admin role
+    if container_data.privileged:
+        if current_user.role != UserRole.ADMIN.value:
+            logger.warning(
+                f"User {current_user.username} attempted to create privileged container "
+                f"'{container_data.name}' without admin privileges"
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Admin privileges required to create privileged containers"
+            )
+        logger.info(
+            f"Admin {current_user.username} creating privileged container: {container_data.name}"
+        )
     try:
         # Convert port mappings
         ports = {}

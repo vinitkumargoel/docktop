@@ -68,16 +68,18 @@ export default function ImagesPage() {
 
   // Fetch images
   const {
-    data: images = [],
+    data: imagesData,
     isLoading,
     error,
-  } = useQuery<Image[]>({
+  } = useQuery<{ images: Image[]; total: number }>({
     queryKey: ['images'],
     queryFn: async () => {
-      const response = await api.get<Image[]>('/images');
+      const response = await api.get<{ images: Image[]; total: number }>('/images');
       return response.data;
     },
   });
+
+  const images = imagesData?.images ?? [];
 
   // Pull image mutation
   const pullImageMutation = useMutation({

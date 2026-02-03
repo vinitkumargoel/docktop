@@ -2,11 +2,16 @@
 System routes
 """
 from fastapi import APIRouter, Depends, HTTPException, status
+import asyncio
+import logging
 
 from app.middleware.auth import get_current_user, get_admin_user
 from app.models.user import User
 from app.services.docker_service import docker_service
+from app.services.async_docker_service import async_docker_service
 from app.schemas.system import DockerVersion, DockerInfo, DiskUsage, DashboardStats
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/system", tags=["System"])
 
@@ -17,7 +22,7 @@ async def get_system_info(
 ):
     """Get Docker system information"""
     try:
-        return docker_service.get_info()
+        return await async_docker_service.get_system_info()
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
@@ -39,7 +44,7 @@ async def get_disk_usage(
 ):
     """Get Docker disk usage"""
     try:
-        return docker_service.get_disk_usage()
+        return await async_docker_service.df()
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
@@ -48,25 +53,36 @@ async def get_disk_usage(
 async def get_dashboard_stats(
     current_user: User = Depends(get_current_user)
 ):
-    """Get dashboard statistics"""
+    """Get dashboard statistics - optimized with parallel async fetching"""
     try:
-        info = docker_service.get_info()
-        df = docker_service.get_disk_usage()
+        # Fetch info and disk usage in parallel
+        info_task = async_docker_service.get_system_info()
+        df_task = async_docker_service.df()
+        containers_task = async_docker_service.list_containers(all=False)
+        networks_task = async_docker_service.list_networks()
         
-        # Get top containers by resource usage
-        containers = docker_service.list_containers(all=False)
+        info, df, containers, networks = await asyncio.gather(
+            info_task, df_task, containers_task, networks_task
+        )
+        
+        # Get stats for top 5 running containers in parallel (fixes N+1)
         top_containers = []
-        for container in containers[:5]:
-            try:
-                stats = docker_service.get_container_stats(container['id'])
-                top_containers.append({
-                    'id': container['id'],
-                    'name': container['name'],
-                    'cpu_percent': stats['cpu_percent'],
-                    'memory_percent': stats['memory_percent']
-                })
-            except:
-                pass
+        if containers:
+            container_ids = [c['id'] for c in containers[:5]]
+            
+            # Fetch all container stats in parallel
+            stats_map = await async_docker_service.get_multiple_container_stats(container_ids)
+            
+            for container in containers[:5]:
+                cid = container['id']
+                stats = stats_map.get(cid)
+                if stats:
+                    top_containers.append({
+                        'id': cid,
+                        'name': container['name'],
+                        'cpu_percent': stats.get('cpu_percent', 0),
+                        'memory_percent': stats.get('memory_percent', 0)
+                    })
         
         # Sort by CPU usage
         top_containers.sort(key=lambda x: x.get('cpu_percent', 0), reverse=True)
@@ -79,7 +95,7 @@ async def get_dashboard_stats(
             images_total=info['images'],
             images_size=df['images_size'],
             volumes_total=df['volumes_count'],
-            networks_total=len(docker_service.list_networks()),
+            networks_total=len(networks),
             system_stats={
                 'cpu_percent': 0,  # Would need psutil for host stats
                 'memory_used': 0,
@@ -95,6 +111,7 @@ async def get_dashboard_stats(
             top_containers=top_containers
         )
     except Exception as e:
+        logger.exception("Dashboard stats error")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 

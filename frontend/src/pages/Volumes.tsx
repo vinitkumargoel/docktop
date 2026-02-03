@@ -62,16 +62,18 @@ export default function VolumesPage() {
 
   // Fetch volumes
   const {
-    data: volumes = [],
+    data: volumesData,
     isLoading,
     error,
-  } = useQuery<Volume[]>({
+  } = useQuery<{ volumes: Volume[]; total: number }>({
     queryKey: ['volumes'],
     queryFn: async () => {
-      const response = await api.get<Volume[]>('/volumes');
+      const response = await api.get<{ volumes: Volume[]; total: number }>('/volumes');
       return response.data;
     },
   });
+
+  const volumes = volumesData?.volumes ?? [];
 
   // Create volume mutation
   const createVolumeMutation = useMutation({

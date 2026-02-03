@@ -109,6 +109,9 @@ class ContainerResponse(BaseModel):
 class ContainerListResponse(BaseModel):
     containers: List[ContainerResponse]
     total: int
+    page: int = 1
+    per_page: int = 50
+    pages: int = 1
 
 
 class ContainerLogsRequest(BaseModel):

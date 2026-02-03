@@ -263,22 +263,24 @@ export function CreateContainerPage() {
   } = useFieldArray({ control, name: 'volumes' });
 
   // Fetch available networks
-  const { data: networks = [] } = useQuery<Network[]>({
+  const { data: networksData } = useQuery<{ networks: Network[]; total: number }>({
     queryKey: ['networks'],
     queryFn: async () => {
       const response = await api.get('/networks');
       return response.data;
     },
   });
+  const networks = networksData?.networks ?? [];
 
   // Fetch available images for autocomplete
-  const { data: images = [] } = useQuery<Image[]>({
+  const { data: imagesData } = useQuery<{ images: Image[]; total: number }>({
     queryKey: ['images'],
     queryFn: async () => {
       const response = await api.get('/images');
       return response.data;
     },
   });
+  const images = imagesData?.images ?? [];
 
   // Filter images for autocomplete
   const filteredImages = images

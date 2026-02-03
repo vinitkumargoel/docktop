@@ -30,19 +30,43 @@ import {
   Badge,
 } from '@/components/ui';
 import { api } from '@/services/api';
-import type { Container as ContainerType, SystemStats } from '@/types';
+import type { Container as ContainerType } from '@/types';
 
-// Dashboard data interface
-interface DashboardData {
-  stats: SystemStats;
-  recentContainers: ContainerType[];
-  totalImageSize: number;
+// Dashboard data interface matching backend response
+interface DashboardApiResponse {
+  containers_total: number;
+  containers_running: number;
+  containers_stopped: number;
+  containers_paused: number;
+  images_total: number;
+  images_size: number;
+  volumes_total: number;
+  networks_total: number;
+  system_stats: {
+    cpu_percent: number;
+    memory_used: number;
+    memory_total: number;
+    memory_percent: number;
+    disk_used: number;
+    disk_total: number;
+    disk_percent: number;
+    network_rx_bytes: number;
+    network_tx_bytes: number;
+    uptime: number;
+  };
+  recent_activity: unknown[];
+  top_containers: Array<{
+    id: string;
+    name: string;
+    cpu_percent: number;
+    memory_percent: number;
+  }>;
 }
 
 // Fetch dashboard data
-const fetchDashboardData = async (): Promise<DashboardData> => {
-  const response = await api.get<{ data: DashboardData }>('/system/dashboard');
-  return response.data.data;
+const fetchDashboardData = async (): Promise<DashboardApiResponse> => {
+  const response = await api.get<DashboardApiResponse>('/system/dashboard');
+  return response.data;
 };
 
 // Format bytes to human readable
@@ -331,33 +355,33 @@ function QuickActions() {
         <CardTitle className="text-lg">Quick Actions</CardTitle>
         <CardDescription>Common tasks you can perform</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-3 sm:grid-cols-2">
+      <CardContent className="grid gap-3 grid-cols-1 lg:grid-cols-2">
         <Button
           variant="outline"
-          className="h-auto justify-start gap-3 p-4"
+          className="h-auto justify-start gap-3 p-4 w-full"
           onClick={() => navigate('/containers?action=create')}
         >
-          <div className="rounded-md bg-blue-500/10 p-2 text-blue-500">
+          <div className="rounded-md bg-primary/10 p-2 text-primary shrink-0">
             <Plus className="h-4 w-4" />
           </div>
-          <div className="text-left">
+          <div className="text-left min-w-0">
             <p className="font-medium">Create Container</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground truncate">
               Start a new container from an image
             </p>
           </div>
         </Button>
         <Button
           variant="outline"
-          className="h-auto justify-start gap-3 p-4"
+          className="h-auto justify-start gap-3 p-4 w-full"
           onClick={() => navigate('/images?action=pull')}
         >
-          <div className="rounded-md bg-green-500/10 p-2 text-green-500">
+          <div className="rounded-md bg-emerald-500/10 p-2 text-emerald-600 shrink-0">
             <Download className="h-4 w-4" />
           </div>
-          <div className="text-left">
+          <div className="text-left min-w-0">
             <p className="font-medium">Pull Image</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground truncate">
               Download an image from a registry
             </p>
           </div>
@@ -375,24 +399,26 @@ export default function DashboardPage() {
     refetchInterval: 30000, // Refresh every 30 seconds
   });
 
-  // Default values for when data is loading or unavailable
-  const stats = data?.stats ?? {
-    cpuUsage: 0,
-    memoryUsage: 0,
-    memoryTotal: 0,
-    containersRunning: 0,
-    containersStopped: 0,
-    imagesCount: 0,
-    volumesCount: 0,
-    networksCount: 0,
-    diskUsage: 0,
-    diskTotal: 0,
-    networkRx: 0,
-    networkTx: 0,
+  // Map API response to component-friendly format
+  const stats = {
+    cpuUsage: data?.system_stats?.cpu_percent ?? 0,
+    memoryUsage: data?.system_stats?.memory_used ?? 0,
+    memoryTotal: data?.system_stats?.memory_total ?? 0,
+    memoryPercent: data?.system_stats?.memory_percent ?? 0,
+    containersRunning: data?.containers_running ?? 0,
+    containersStopped: data?.containers_stopped ?? 0,
+    imagesCount: data?.images_total ?? 0,
+    volumesCount: data?.volumes_total ?? 0,
+    networksCount: data?.networks_total ?? 0,
+    diskUsage: data?.system_stats?.disk_used ?? 0,
+    diskTotal: data?.system_stats?.disk_total ?? 0,
+    diskPercent: data?.system_stats?.disk_percent ?? 0,
+    networkRx: data?.system_stats?.network_rx_bytes ?? 0,
+    networkTx: data?.system_stats?.network_tx_bytes ?? 0,
   };
 
-  const recentContainers = data?.recentContainers ?? [];
-  const totalImageSize = data?.totalImageSize ?? 0;
+  const recentContainers: ContainerType[] = [];  // API doesn't return full container objects
+  const totalImageSize = data?.images_size ?? 0;
 
   return (
     <MainLayout>

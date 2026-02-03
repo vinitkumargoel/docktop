@@ -68,16 +68,18 @@ export default function NetworksPage() {
 
   // Fetch networks
   const {
-    data: networks = [],
+    data: networksData,
     isLoading,
     error,
-  } = useQuery<Network[]>({
+  } = useQuery<{ networks: Network[]; total: number }>({
     queryKey: ['networks'],
     queryFn: async () => {
-      const response = await api.get<Network[]>('/networks');
+      const response = await api.get<{ networks: Network[]; total: number }>('/networks');
       return response.data;
     },
   });
+
+  const networks = networksData?.networks ?? [];
 
   // Create network mutation
   const createNetworkMutation = useMutation({

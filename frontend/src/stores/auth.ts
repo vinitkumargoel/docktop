@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { User, AuthCredentials, AuthResponse } from '../types';
+import type { User, AuthCredentials } from '../types';
 import { api } from '../services/api';
 
 interface AuthState {
@@ -40,8 +40,21 @@ export const useAuthStore = create<AuthStore>()(
         set({ isLoading: true, error: null });
 
         try {
-          const response = await api.post<AuthResponse>('/auth/login', credentials);
-          const { user, token } = response.data;
+          // Backend returns { access_token, refresh_token, token_type }
+          const response = await api.post<{ access_token: string; refresh_token: string; token_type: string }>('/auth/login', credentials);
+          const token = response.data.access_token;
+
+          // Create a minimal user object from the JWT claims
+          // The token contains: sub mod, username, role
+          const tokenPayload = JSON.parse(atob(token.split('.')[1]));
+          const user: User = {
+            id: tokenPayload.sub,
+            username: tokenPayload.username,
+            email: `${tokenPayload.username}@localhost`,
+            role: tokenPayload.role,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
 
           set({
             user,
@@ -67,11 +80,11 @@ export const useAuthStore = create<AuthStore>()(
       },
 
       logout: () => {
-        // Optional: Call logout endpoint to invalidate token on server
-        api.post('/auth/logout').catch(() => {
-          // Ignore logout API errors - we're logging out anyway
-        });
+        // Call logout endpoint first while we still have the token
+        // Ignore any errors - we're logging out anyway
+        api.post('/auth/logout').catch(() => {});
 
+        // Clear local state
         set({
           ...initialState,
         });

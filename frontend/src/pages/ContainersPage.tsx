@@ -127,17 +127,20 @@ export function ContainersPage() {
 
   // Fetch containers
   const {
-    data: containers = [],
+    data: containersData,
     isLoading,
     error,
-  } = useQuery<Container[]>({
+  } = useQuery<{ containers: Container[]; total: number }>({
     queryKey: ['containers'],
     queryFn: async () => {
-      const response = await api.get<Container[]>('/containers');
+      const response = await api.get<{ containers: Container[]; total: number }>('/containers');
       return response.data;
     },
     refetchInterval: 5000, // Refresh every 5 seconds
   });
+
+  // Extract containers array from response
+  const containers = containersData?.containers ?? [];
 
   // Container action mutations
   const startMutation = useMutation({

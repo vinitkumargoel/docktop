@@ -27,7 +27,7 @@ docker build -t docktop:latest .
 docker run -d \
   -p 9000:9000 \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  -v docker_management_data:/app/data \
+  -v docktop_data:/app/data \
   --name docktop \
   --restart unless-stopped \
   docktop:latest
